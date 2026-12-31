@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoFS Autothrottle
 // @namespace    https://github.com/meatbroc/geofs-autothrottle/
-// @version      v2.0beta
+// @version      v3.0beta
 // @description  Autothrottle addon for GeoFS that allows you to control the plane while autopilot controls the throttle.
 // @author       meatbroc
 // @match        https://*.geo-fs.com/geofs.php*
@@ -31,6 +31,7 @@
                             </span>
                         </div>
                         <div class="geofs-autopilot-control">
+                            <span>LND MODE</span>
                             <span class="ext-autothrottle-switch ext-autothrottle-mode">
                                 <a class="ext-autothrottle-switchLeft switchLeft green-pad" data-method="setArm" value="false" id="armOff">OFF</a>
                                 <a class="ext-autothrottle-switchRight switchRight" data-method="setArm" value="true" id="armOn">ON</a>
@@ -213,11 +214,14 @@
                 , d = geofs.autopilot
                 , e = d.values.speed
                 , f = c.kias;
-                geofs.autopilot.speedMode == "mach" && (e = geofs.utils.machToKnots(d.values.speed),
-                f = geofs.utils.machToKnots(c.mach));
-                d.PIDs.throttle.set(e, 0, 1);
-                controls.throttle = d.PIDs.throttle.compute(f, B);
-                controls.throttle = clamp(controls.throttle, 0, 1);
+                d.values.IAS = d.values.speed;
+                let S = c.kias;
+                "mach" == geofs.autopilot.speedMode && (d.values.IAS = geofs.utils.machToIAS(d.values.speed),
+                S = geofs.utils.machToIAS(c.mach)),
+                d.PIDs.throttle.set(d.values.IAS, 0, 1);
+                let C = d.PIDs.throttle.compute(S, B);
+                C = clamp(C, 0, 1);
+                controls.manipulatorSetters.setThrottle(C);
             },
             tickWrapper: function (a) {
                 if (geofs.autothrottle.on) {
